@@ -139,6 +139,9 @@ public final class DatosIniciales {
         eventos.inscribir(hackathon.getId(), andres.getId());
         charla.inscribir(laura.getId());   // evento ya pasado al que asistió
         eventos.actualizar(charla);
+
+        // ---------- Meta de ahorro de ejemplo ----------
+        auth.definirMeta(laura, "Curso de inglés", monto(350));
     }
 
     private static BigDecimal monto(double valor) {

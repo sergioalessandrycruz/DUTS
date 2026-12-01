@@ -2,8 +2,11 @@ package co.edu.uts.sandrypay.servicio;
 
 import co.edu.uts.sandrypay.excepciones.ValidacionException;
 import co.edu.uts.sandrypay.interfaces.Repositorio;
+import co.edu.uts.sandrypay.modelo.Administrador;
 import co.edu.uts.sandrypay.modelo.Estudiante;
+import co.edu.uts.sandrypay.modelo.MetaAhorro;
 import co.edu.uts.sandrypay.modelo.Usuario;
+import java.math.BigDecimal;
 import co.edu.uts.sandrypay.util.Validador;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -182,6 +185,48 @@ public class AutenticacionService {
 
     private static String limpio(String texto) {
         return texto == null ? "" : texto.trim();
+    }
+
+    // ---------------- Gestión de usuarios (administrador) ----------------
+
+    /** El administrador corrige los datos personales y académicos de un estudiante. */
+    public void editarEstudianteComoAdmin(Usuario editor, Estudiante estudiante, String nombres,
+                                          String apellidos, String telefono, String programa, int semestre) {
+        exigirAdministrador(editor);
+        estudiante.setNombres(nombres);
+        estudiante.setApellidos(apellidos);
+        estudiante.setTelefono(telefono);
+        estudiante.setPrograma(programa);
+        estudiante.setSemestre(semestre);
+        usuarios.actualizar(estudiante);
+    }
+
+    /** Activa o desactiva una cuenta. Un usuario desactivado no puede iniciar sesión. */
+    public void cambiarEstado(Usuario editor, Usuario objetivo, boolean activo) {
+        exigirAdministrador(editor);
+        if (editor.getId().equals(objetivo.getId())) {
+            throw new ValidacionException("No puedes desactivar tu propia cuenta.");
+        }
+        objetivo.setActivo(activo);
+        usuarios.actualizar(objetivo);
+    }
+
+    private void exigirAdministrador(Usuario editor) {
+        if (!(editor instanceof Administrador)) {
+            throw new ValidacionException("Solo un administrador puede hacer esta operación.");
+        }
+    }
+
+    // ---------------- Metas de ahorro ----------------
+
+    public void definirMeta(Estudiante estudiante, String nombre, BigDecimal objetivo) {
+        estudiante.setMetaAhorro(new MetaAhorro(nombre, objetivo));
+        usuarios.actualizar(estudiante);
+    }
+
+    public void quitarMeta(Estudiante estudiante) {
+        estudiante.setMetaAhorro(null);
+        usuarios.actualizar(estudiante);
     }
 
     public void cambiarContrasena(Usuario usuario, String actual, String nueva, String confirmacion) {

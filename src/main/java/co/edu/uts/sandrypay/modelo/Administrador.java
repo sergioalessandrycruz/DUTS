@@ -30,7 +30,7 @@ public class Administrador extends Usuario {
     @Override
     public List<String> getOpcionesMenu() {
         return List.of("Inicio", "Eventos UTS", "Gestionar eventos",
-                "Gestionar DUTS", "Usuarios", "Mi perfil");
+                "Gestionar DUTS", "Usuarios", "Ranking", "Mi perfil");
     }
 
     @Override

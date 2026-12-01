@@ -14,6 +14,7 @@ public class Estudiante extends Usuario {
     private String programa;
     private int semestre;
     private String numeroCuenta;
+    private MetaAhorro metaAhorro;   // opcional
 
     public Estudiante(String nombres, String apellidos, String documento, String correo,
                       String telefono, String contrasena,
@@ -39,7 +40,7 @@ public class Estudiante extends Usuario {
     @Override
     public List<String> getOpcionesMenu() {
         return List.of("Inicio", "Mi billetera", "Enviar DUTS", "Eventos UTS",
-                "Gana DUTS", "Mis eventos", "Mi perfil");
+                "Gana DUTS", "Mis eventos", "Ranking", "Mi perfil");
     }
 
     /** Nombre, programa y semestre los gestiona la universidad: el estudiante solo cambia su teléfono. */
@@ -77,6 +78,15 @@ public class Estudiante extends Usuario {
 
     public String getNumeroCuenta() {
         return numeroCuenta;
+    }
+
+    public MetaAhorro getMetaAhorro() {
+        return metaAhorro;
+    }
+
+    /** Define o quita (null) la meta de ahorro. */
+    public void setMetaAhorro(MetaAhorro metaAhorro) {
+        this.metaAhorro = metaAhorro;
     }
 
     /** Se asigna cuando se le abre la cuenta al registrarse. */

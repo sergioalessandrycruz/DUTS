@@ -9,6 +9,7 @@ import co.edu.uts.sandrypay.modelo.Cuenta;
 import co.edu.uts.sandrypay.modelo.Deposito;
 import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.Periodo;
+import co.edu.uts.sandrypay.modelo.RecompensaEvento;
 import co.edu.uts.sandrypay.modelo.Retiro;
 import co.edu.uts.sandrypay.modelo.Transaccion;
 import co.edu.uts.sandrypay.modelo.Transferencia;
@@ -16,6 +17,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
@@ -205,6 +208,41 @@ public class BilleteraService implements ProveedorCuentas, Reportable {
         LocalDate desde = movimientos.get(movimientos.size() - 1).getFecha().toLocalDate();
         long periodos = periodo.contarPeriodos(desde, LocalDate.now());
         return total.divide(BigDecimal.valueOf(periodos), 2, RoundingMode.HALF_UP);
+    }
+
+    /** Ingresos y gastos de un mes (para la gráfica). */
+    public record ResumenMes(YearMonth mes, BigDecimal ingresos, BigDecimal gastos) {
+    }
+
+    /** Ingresos y gastos de los últimos N meses, del más antiguo al actual. */
+    public List<ResumenMes> resumenMensual(String numeroCuenta, int meses) {
+        List<Transaccion> movimientos = movimientosDe(numeroCuenta);
+        YearMonth actual = YearMonth.now();
+        List<ResumenMes> resumen = new ArrayList<>();
+        for (int i = meses - 1; i >= 0; i--) {
+            YearMonth mes = actual.minusMonths(i);
+            BigDecimal ingresos = BigDecimal.ZERO;
+            BigDecimal gastos = BigDecimal.ZERO;
+            for (Transaccion t : movimientos) {
+                if (YearMonth.from(t.getFecha()).equals(mes)) {
+                    BigDecimal efecto = t.efectoSobre(numeroCuenta);
+                    if (efecto.signum() > 0) {
+                        ingresos = ingresos.add(efecto);
+                    } else {
+                        gastos = gastos.add(efecto.abs());
+                    }
+                }
+            }
+            resumen.add(new ResumenMes(mes, ingresos, gastos));
+        }
+        return resumen;
+    }
+
+    /** Total de DUTS que una cuenta ha ganado participando en eventos. */
+    public BigDecimal totalRecompensas(String numeroCuenta) {
+        return transacciones.buscar(t -> t instanceof RecompensaEvento && t.involucra(numeroCuenta)).stream()
+                .map(Transaccion::getMonto)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** Ingresos (positivo) o gastos (negativo) de la cuenta en el periodo actual. */

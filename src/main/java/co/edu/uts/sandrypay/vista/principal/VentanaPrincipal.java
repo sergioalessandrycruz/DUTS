@@ -82,6 +82,8 @@ public class VentanaPrincipal extends JFrame {
             case "Gana DUTS" -> new PanelEventos(sistema, usuario, true);
             case "Mis eventos" -> new PanelMisEventos(sistema, (Estudiante) usuario);
             case "Gestionar eventos" -> new PanelGestionEventos(sistema);
+            case "Usuarios" -> new PanelUsuarios(sistema, usuario);
+            case "Ranking" -> new PanelRanking(sistema, usuario);
             case "Mi perfil" -> new PanelPerfil(sistema, usuario, this::actualizarDatosMenu);
             default -> new PanelProximamente(opcion);
         };

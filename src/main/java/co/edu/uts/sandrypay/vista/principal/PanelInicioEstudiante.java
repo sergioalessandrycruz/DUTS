@@ -2,30 +2,45 @@ package co.edu.uts.sandrypay.vista.principal;
 
 import co.edu.uts.sandrypay.modelo.Cuenta;
 import co.edu.uts.sandrypay.modelo.Estudiante;
+import co.edu.uts.sandrypay.modelo.MetaAhorro;
 import co.edu.uts.sandrypay.modelo.Periodo;
 import co.edu.uts.sandrypay.modelo.Transaccion;
 import co.edu.uts.sandrypay.servicio.BilleteraService;
 import co.edu.uts.sandrypay.servicio.Sistema;
 import co.edu.uts.sandrypay.util.Formato;
+import co.edu.uts.sandrypay.util.Validador;
 import co.edu.uts.sandrypay.vista.Tema;
+import co.edu.uts.sandrypay.vista.componentes.Formulario;
+import co.edu.uts.sandrypay.vista.componentes.GraficaBarras;
 import co.edu.uts.sandrypay.vista.componentes.Tabla;
 import co.edu.uts.sandrypay.vista.componentes.Tarjeta;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-/** Inicio del estudiante: saldo actual, resumen del mes, promedios y últimos movimientos. */
+/**
+ * Inicio del estudiante: saldo actual, resumen del mes, meta de ahorro, promedios,
+ * gráfica de los últimos meses y últimos movimientos.
+ */
 public class PanelInicioEstudiante extends PanelBase {
 
     private final Sistema sistema;
@@ -45,11 +60,12 @@ public class PanelInicioEstudiante extends PanelBase {
         limpiar();
         encabezado("¡Hola, " + estudiante.getNombres() + "!", Formato.fechaLarga(LocalDate.now()));
 
-        // ---- Fila 1: saldo + resumen del mes ----
-        JPanel fila1 = new JPanel(new GridLayout(1, 2, 18, 0));
+        // ---- Fila 1: saldo + resumen del mes + meta de ahorro ----
+        JPanel fila1 = new JPanel(new GridLayout(1, 3, 18, 0));
         fila1.setOpaque(false);
         fila1.add(tarjetaSaldo(cuenta));
         fila1.add(tarjetaMes(billetera, numero));
+        fila1.add(tarjetaMeta(cuenta.getSaldo()));
         agregar(fila1, 0, 26);
 
         // ---- Fila 2: promedios ----
@@ -63,11 +79,99 @@ public class PanelInicioEstudiante extends PanelBase {
         }
         agregar(promedios, 0, 26);
 
+        // ---- Gráfica de los últimos 6 meses ----
+        agregar(Tema.seccion("Ingresos y gastos de los últimos 6 meses"), 0, 12);
+        agregar(tarjetaGrafica(billetera.resumenMensual(numero, 6)), 0, 26);
+
         // ---- Fila 3: últimos movimientos ----
         agregar(Tema.seccion("Últimos movimientos"), 0, 12);
         agregar(tablaMovimientos(billetera.movimientosDe(numero), numero), 0, 0);
 
         terminar();
+    }
+
+    /** Meta de ahorro: progreso según el saldo actual, con botones para definirla o quitarla. */
+    private JPanel tarjetaMeta(BigDecimal saldo) {
+        MetaAhorro meta = estudiante.getMetaAhorro();
+        Tarjeta tarjeta = new Tarjeta(new BorderLayout(0, 10));
+        JPanel caja = columna();
+        caja.add(Tema.etiqueta("Mi meta de ahorro", Font.BOLD, 15, Tema.TEXTO));
+        caja.add(Box.createVerticalStrut(10));
+        JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        botones.setOpaque(false);
+        botones.setBorder(new EmptyBorder(0, -8, 0, 0));
+        if (meta == null) {
+            caja.add(Tema.etiqueta("<html><div style='width:200px'>Ponte un objetivo y mira cuánto te falta "
+                    + "para lograrlo.</div></html>", Font.PLAIN, 13, Tema.TEXTO_SUAVE));
+            JButton definir = Tema.botonSecundario("Definir meta");
+            definir.addActionListener(e -> definirMeta());
+            botones.add(definir);
+        } else {
+            int porcentaje = meta.porcentaje(saldo);
+            caja.add(Tema.etiqueta(meta.getNombre() + " · " + Formato.duts(meta.getObjetivo()),
+                    Font.PLAIN, 13, Tema.TEXTO_SUAVE));
+            caja.add(Box.createVerticalStrut(8));
+            JProgressBar barra = new JProgressBar(0, 100);
+            barra.setValue(porcentaje);
+            barra.setForeground(meta.cumplida(saldo) ? Tema.VERDE : Tema.LIMA);
+            barra.setBackground(Tema.CREMA);
+            barra.setAlignmentX(LEFT_ALIGNMENT);
+            barra.setMaximumSize(new Dimension(Integer.MAX_VALUE, 10));
+            caja.add(barra);
+            caja.add(Box.createVerticalStrut(8));
+            caja.add(Tema.etiqueta(meta.cumplida(saldo)
+                    ? "¡Meta cumplida! (" + porcentaje + "%)"
+                    : porcentaje + "% · te faltan " + Formato.duts(meta.faltante(saldo)),
+                    Font.BOLD, 13, meta.cumplida(saldo) ? Tema.VERDE : Tema.TEXTO));
+            JButton cambiar = Tema.botonEnlace("Cambiar");
+            JButton quitar = Tema.botonEnlace("Quitar");
+            quitar.setForeground(Tema.ROJO);
+            cambiar.addActionListener(e -> definirMeta());
+            quitar.addActionListener(e -> {
+                if (Tema.confirmar(this, "¿Quitar tu meta de ahorro?")
+                        && Tema.ejecutar(this, () -> sistema.getAutenticacion().quitarMeta(estudiante))) {
+                    refrescar();
+                }
+            });
+            botones.add(cambiar);
+            botones.add(quitar);
+        }
+        tarjeta.add(caja, BorderLayout.CENTER);
+        tarjeta.add(botones, BorderLayout.SOUTH);
+        return tarjeta;
+    }
+
+    private void definirMeta() {
+        JTextField nombre = Tema.campo("Ej: Curso de inglés");
+        JTextField objetivo = Tema.campo("Ej: 200");
+        MetaAhorro actual = estudiante.getMetaAhorro();
+        if (actual != null) {
+            nombre.setText(actual.getNombre());
+            objetivo.setText(actual.getObjetivo().toPlainString());
+        }
+        Formulario form = new Formulario()
+                .campo("¿Para qué estás ahorrando?", nombre)
+                .campo("¿Cuántos DUTS necesitas?", objetivo);
+        form.setPreferredSize(new Dimension(340, form.getPreferredSize().height));
+        while (JOptionPane.showConfirmDialog(this, form, "Meta de ahorro", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            if (Tema.ejecutar(this, () -> sistema.getAutenticacion().definirMeta(estudiante, nombre.getText(),
+                    Validador.montoDesdeTexto(objetivo.getText())))) {
+                refrescar();
+                return;
+            }
+        }
+    }
+
+    private JPanel tarjetaGrafica(List<BilleteraService.ResumenMes> resumen) {
+        DateTimeFormatter formatoMes = DateTimeFormatter.ofPattern("MMM yy", Locale.forLanguageTag("es-CO"));
+        List<String> meses = resumen.stream().map(r -> r.mes().format(formatoMes)).toList();
+        GraficaBarras grafica = new GraficaBarras(meses,
+                "Ingresos", resumen.stream().map(BilleteraService.ResumenMes::ingresos).toList(), Tema.VERDE,
+                "Gastos", resumen.stream().map(BilleteraService.ResumenMes::gastos).toList(), new Color(0xD98B7E));
+        Tarjeta tarjeta = new Tarjeta(new BorderLayout());
+        tarjeta.add(grafica);
+        return tarjeta;
     }
 
     private JPanel tarjetaSaldo(Cuenta cuenta) {

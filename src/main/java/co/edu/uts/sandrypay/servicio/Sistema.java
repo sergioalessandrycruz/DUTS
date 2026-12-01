@@ -27,6 +27,7 @@ public class Sistema {
     private final BilleteraService billetera;
     private final AutenticacionService autenticacion;
     private final EventoService eventoService;
+    private final RankingService rankingService;
 
     public Sistema(Path carpetaDatos) {
         usuarios = new RepositorioJson<>(carpetaDatos.resolve("usuarios.json"),
@@ -41,6 +42,11 @@ public class Sistema {
         billetera = new BilleteraService(cuentas, transacciones);
         autenticacion = new AutenticacionService(usuarios, billetera);
         eventoService = new EventoService(eventos, billetera);
+        rankingService = new RankingService(autenticacion, billetera);
+    }
+
+    public RankingService getRanking() {
+        return rankingService;
     }
 
     public boolean sinDatos() {
