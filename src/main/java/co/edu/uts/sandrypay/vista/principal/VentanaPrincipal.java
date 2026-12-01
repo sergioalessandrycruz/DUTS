@@ -51,6 +51,7 @@ public class VentanaPrincipal extends JFrame {
         setSize(1240, 760);
         setMinimumSize(new Dimension(1080, 680));
         setLocationRelativeTo(null);
+        setExtendedState(MAXIMIZED_BOTH);   // abre maximizada para aprovechar la pantalla
         setIconImage(IconoApp.crear());
 
         contenido.setBackground(Tema.CREMA);
@@ -74,6 +75,9 @@ public class VentanaPrincipal extends JFrame {
             case "Inicio" -> usuario instanceof Estudiante e
                     ? new PanelInicioEstudiante(sistema, e)
                     : new PanelInicioAdmin(sistema, usuario);
+            case "Mi billetera" -> new PanelBilletera(sistema, (Estudiante) usuario);
+            case "Enviar DUTS" -> new PanelEnviarDuts(sistema, (Estudiante) usuario);
+            case "Gestionar DUTS" -> new PanelGestionDuts(sistema);
             case "Mi perfil" -> new PanelPerfil(sistema, usuario, this::actualizarDatosMenu);
             default -> new PanelProximamente(opcion);
         };

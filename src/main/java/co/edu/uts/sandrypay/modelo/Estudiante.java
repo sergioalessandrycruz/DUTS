@@ -42,6 +42,12 @@ public class Estudiante extends Usuario {
                 "Gana DUTS", "Mis eventos", "Mi perfil");
     }
 
+    /** Nombre, programa y semestre los gestiona la universidad: el estudiante solo cambia su teléfono. */
+    @Override
+    public boolean puedeEditarDatosPersonales() {
+        return false;
+    }
+
     public String getCodigoEstudiantil() {
         return codigoEstudiantil;
     }

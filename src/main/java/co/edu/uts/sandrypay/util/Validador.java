@@ -48,6 +48,16 @@ public final class Validador {
         }
     }
 
+    /** Convierte lo que escribe el usuario (ej: "15,50" o "15.50") en un monto válido. */
+    public static BigDecimal montoDesdeTexto(String texto) {
+        String limpio = texto(texto, "Monto").replace(" ", "").replace(",", ".");
+        try {
+            return montoPositivo(new BigDecimal(limpio));
+        } catch (NumberFormatException e) {
+            throw new ValidacionException("El monto \"" + texto.trim() + "\" no es un número válido.");
+        }
+    }
+
     public static BigDecimal montoPositivo(BigDecimal monto) {
         if (monto == null || monto.signum() <= 0) {
             throw new ValidacionException("El monto debe ser mayor que cero.");

@@ -6,6 +6,8 @@ import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.Usuario;
 import co.edu.uts.sandrypay.util.Validador;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -96,6 +98,43 @@ public class AutenticacionService {
         }
     }
 
+    // ---------------- Búsquedas de estudiantes ----------------
+
+    /** Todos los estudiantes ordenados por nombre. */
+    public List<Estudiante> estudiantes() {
+        return usuarios.listar().stream()
+                .filter(Estudiante.class::isInstance)
+                .map(Estudiante.class::cast)
+                .sorted(Comparator.comparing(Usuario::getNombreCompleto))
+                .toList();
+    }
+
+    /** Busca un estudiante por correo, código estudiantil, número de cuenta o documento. */
+    public Optional<Estudiante> buscarEstudiante(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return Optional.empty();
+        }
+        String t = texto.trim();
+        return estudiantes().stream()
+                .filter(e -> e.getCorreo().equalsIgnoreCase(t)
+                        || e.getCodigoEstudiantil().equals(t)
+                        || t.equalsIgnoreCase(e.getNumeroCuenta())
+                        || e.getDocumento().equals(t))
+                .findFirst();
+    }
+
+    /** Dueño de una cuenta DUTS. */
+    public Optional<Estudiante> estudiantePorCuenta(String numeroCuenta) {
+        return estudiantes().stream()
+                .filter(e -> numeroCuenta.equals(e.getNumeroCuenta()))
+                .findFirst();
+    }
+
+    /** Nombre del dueño de la cuenta, o el número si no se encuentra. */
+    public String nombreDeCuenta(String numeroCuenta) {
+        return estudiantePorCuenta(numeroCuenta).map(Usuario::getNombreCompleto).orElse(numeroCuenta);
+    }
+
     // ---------------- Perfil ----------------
 
     public Optional<Usuario> buscarPorCorreo(String correo) {
@@ -104,9 +143,21 @@ public class AutenticacionService {
                 .findFirst();
     }
 
-    /** Actualiza los datos básicos del perfil. Para estudiantes también programa y semestre. */
+    /**
+     * Actualiza el perfil. Si el usuario no puede editar sus datos personales (estudiante),
+     * solo se permite cambiar el teléfono; cualquier otro cambio se rechaza.
+     */
     public void actualizarPerfil(Usuario usuario, String nombres, String apellidos, String telefono,
                                  String programa, Integer semestre) {
+        if (!usuario.puedeEditarDatosPersonales()) {
+            if (cambiaDatosProtegidos(usuario, nombres, apellidos, programa, semestre)) {
+                throw new ValidacionException("Como estudiante solo puedes cambiar tu teléfono. "
+                        + "Para corregir tu nombre, programa o semestre comunícate con Bienestar.");
+            }
+            usuario.setTelefono(telefono);
+            usuarios.actualizar(usuario);
+            return;
+        }
         usuario.setNombres(nombres);
         usuario.setApellidos(apellidos);
         usuario.setTelefono(telefono);
@@ -117,6 +168,20 @@ public class AutenticacionService {
             }
         }
         usuarios.actualizar(usuario);
+    }
+
+    private boolean cambiaDatosProtegidos(Usuario u, String nombres, String apellidos,
+                                          String programa, Integer semestre) {
+        boolean cambia = !u.getNombres().equals(limpio(nombres)) || !u.getApellidos().equals(limpio(apellidos));
+        if (u instanceof Estudiante e) {
+            cambia = cambia || !e.getPrograma().equals(limpio(programa))
+                    || (semestre != null && semestre != e.getSemestre());
+        }
+        return cambia;
+    }
+
+    private static String limpio(String texto) {
+        return texto == null ? "" : texto.trim();
     }
 
     public void cambiarContrasena(Usuario usuario, String actual, String nueva, String confirmacion) {

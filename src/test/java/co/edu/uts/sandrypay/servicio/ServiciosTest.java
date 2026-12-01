@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import co.edu.uts.sandrypay.excepciones.SaldoInsuficienteException;
 import co.edu.uts.sandrypay.excepciones.ValidacionException;
+import co.edu.uts.sandrypay.modelo.Administrador;
 import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.Evento;
 import co.edu.uts.sandrypay.modelo.EventoConDUTS;
@@ -127,12 +128,29 @@ class ServiciosTest {
         AutenticacionService auth = sistema.getAutenticacion();
         assertThrows(ValidacionException.class, () -> auth.cambiarContrasena(ana, "mala", "nueva123", "nueva123"));
         auth.cambiarContrasena(ana, "clave123", "nueva123", "nueva123");
-        auth.actualizarPerfil(ana, "Ana María", "Ruiz", "3009998877", "Ingeniería Electrónica", 6);
+
+        // Un estudiante no puede cambiar su nombre, programa ni semestre...
+        assertThrows(ValidacionException.class, () -> auth.actualizarPerfil(ana, "Otro Nombre", "Prueba",
+                "3009998877", "Ingeniería de Sistemas", 4));
+        assertThrows(ValidacionException.class, () -> auth.actualizarPerfil(ana, "Ana", "Prueba",
+                "3009998877", "Ingeniería de Sistemas", 9));
+        // ...pero sí su teléfono
+        auth.actualizarPerfil(ana, "Ana", "Prueba", "3009998877", "Ingeniería de Sistemas", 4);
 
         Sistema otro = new Sistema(carpeta);
         Estudiante leida = (Estudiante) otro.getAutenticacion().iniciarSesion("ana@uts.edu.co", "nueva123");
-        assertEquals("Ana María", leida.getNombres());
-        assertEquals(6, leida.getSemestre());
+        assertEquals("Ana", leida.getNombres());
+        assertEquals(4, leida.getSemestre());
+        assertEquals("3009998877", leida.getTelefono());
+    }
+
+    @Test
+    void administradorSiPuedeEditarSuNombre() {
+        Administrador admin = new Administrador("Juan", "Díaz", "987654321", "juan@uts.edu.co",
+                "3000000001", "secreta2", "Coordinador");
+        sistema.getAutenticacion().registrarUsuario(admin);
+        sistema.getAutenticacion().actualizarPerfil(admin, "Juan Carlos", "Díaz", "3000000002", null, null);
+        assertEquals("Juan Carlos", admin.getNombres());
     }
 
     @Test

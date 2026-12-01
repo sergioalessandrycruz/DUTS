@@ -23,7 +23,8 @@ src/main/java/co/edu/uts/sandrypay
 │                 EventoService, DatosIniciales
 ├── vista         Tema (colores UTS suavizados) y ventanas
 │   ├── acceso      Login y Registro
-│   ├── principal   Ventana principal, Inicio, Perfil
+│   ├── principal   Ventana principal, Inicio, Mi billetera, Enviar DUTS,
+│   │               Gestionar DUTS (CRUD), Perfil, Comprobante
 │   └── componentes Tarjeta, Avatar, Logo, BotonMenu, Formulario, Tabla
 ├── excepciones   Errores propios del sistema
 └── util          Seguridad (hash), validaciones, formatos e ids
@@ -58,7 +59,7 @@ Para empezar con datos limpios, borrar la carpeta `datos/`.
 ## Avance
 - [x] Fase 1: modelos, interfaces, validaciones y pruebas
 - [x] Fase 2: persistencia JSON, servicios, login, registro, inicio y perfil
-- [ ] Fase 3: billetera DUTS (CRUD), enviar DUTS e historial
+- [x] Fase 3: billetera DUTS (CRUD), enviar DUTS e historial
 - [ ] Fase 4: eventos (ver, inscribirse, darse de baja, CRUD)
 - [ ] Fase 5: funcionalidades adicionales
 - [ ] Fase 6: mantenimiento y documentación

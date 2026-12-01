@@ -117,9 +117,20 @@ public class PanelPerfil extends PanelBase {
         apellidos.setText(usuario.getApellidos());
         telefono.setText(usuario.getTelefono());
 
+        // POLIMORFISMO: cada tipo de usuario dice si puede editar sus datos personales
+        boolean editable = usuario.puedeEditarDatosPersonales();
+
         Formulario form = new Formulario()
-                .componente(Tema.seccion("Datos personales"), 0)
-                .componente(new JLabel(" "), 0)
+                .componente(Tema.seccion(editable ? "Datos personales" : "Datos personales y de contacto"), 0);
+        if (!editable) {
+            Tarjeta aviso = new Tarjeta(new BorderLayout(), Tema.LIMA_SUAVE);
+            aviso.setBorder(new EmptyBorder(10, 14, 10, 14));
+            aviso.add(Tema.etiqueta("<html>Tu nombre, programa y semestre los gestiona la universidad. "
+                    + "Si hay un error, comunícate con Bienestar. Aquí puedes actualizar tu teléfono.</html>",
+                    Font.PLAIN, 13, Tema.TEXTO));
+            form.componente(aviso, 10);
+        }
+        form.componente(new JLabel(" "), 0)
                 .fila("Nombres", nombres, "Apellidos", apellidos);
 
         JComboBox<String> programa = new JComboBox<>(ProgramasUTS.LISTA);
@@ -134,7 +145,14 @@ public class PanelPerfil extends PanelBase {
             form.campo("Teléfono", telefono);
         }
 
-        JButton guardar = Tema.botonPrimario("Guardar cambios");
+        if (!editable) {
+            nombres.setEnabled(false);
+            apellidos.setEnabled(false);
+            programa.setEnabled(false);
+            semestre.setEnabled(false);
+        }
+
+        JButton guardar = Tema.botonPrimario(editable ? "Guardar cambios" : "Guardar teléfono");
         guardar.addActionListener(ev -> {
             boolean ok = Tema.ejecutar(this, () -> sistema.getAutenticacion().actualizarPerfil(usuario,
                     nombres.getText(), apellidos.getText(), telefono.getText(),

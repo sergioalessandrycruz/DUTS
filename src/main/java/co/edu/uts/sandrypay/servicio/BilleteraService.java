@@ -1,5 +1,6 @@
 package co.edu.uts.sandrypay.servicio;
 
+import co.edu.uts.sandrypay.excepciones.SandryPayException;
 import co.edu.uts.sandrypay.excepciones.ValidacionException;
 import co.edu.uts.sandrypay.interfaces.ProveedorCuentas;
 import co.edu.uts.sandrypay.interfaces.Reportable;
@@ -8,6 +9,7 @@ import co.edu.uts.sandrypay.modelo.Cuenta;
 import co.edu.uts.sandrypay.modelo.Deposito;
 import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.Periodo;
+import co.edu.uts.sandrypay.modelo.Retiro;
 import co.edu.uts.sandrypay.modelo.Transaccion;
 import co.edu.uts.sandrypay.modelo.Transferencia;
 import java.math.BigDecimal;
@@ -113,19 +115,65 @@ public class BilleteraService implements ProveedorCuentas, Reportable {
 
     /** Elimina una transacción y deshace su efecto en las cuentas. */
     public void eliminar(String transaccionId) {
-        Transaccion t = transacciones.buscarPorId(transaccionId)
-                .orElseThrow(() -> new ValidacionException("La transacción no existe."));
+        Transaccion t = obtenerTransaccion(transaccionId);
         t.revertir(this);
         guardarCuentasDe(t);
         transacciones.eliminar(transaccionId);
     }
 
-    /** Cambia la descripción de una transacción (el monto no se edita para no descuadrar saldos). */
+    /** Cambia solo la descripción (nota) de una transacción. */
     public void actualizarDescripcion(String transaccionId, String descripcion) {
-        Transaccion t = transacciones.buscarPorId(transaccionId)
-                .orElseThrow(() -> new ValidacionException("La transacción no existe."));
+        Transaccion t = obtenerTransaccion(transaccionId);
         t.setDescripcion(descripcion);
         transacciones.actualizar(t);
+    }
+
+    /**
+     * U del CRUD de DUTS: cambia el monto y la descripción de una transacción.
+     * Primero deshace el movimiento anterior y luego aplica el nuevo; si el nuevo
+     * monto no se puede aplicar (por ejemplo, saldo insuficiente) deja todo como estaba.
+     */
+    public void editar(String transaccionId, BigDecimal nuevoMonto, String descripcion) {
+        Transaccion t = obtenerTransaccion(transaccionId);
+        BigDecimal anterior = t.getMonto();
+        t.revertir(this);
+        try {
+            t.setMonto(nuevoMonto);
+            t.aplicar(this);
+        } catch (SandryPayException e) {
+            t.setMonto(anterior);
+            t.aplicar(this);
+            throw e;
+        }
+        t.setDescripcion(descripcion);
+        guardarCuentasDe(t);
+        transacciones.actualizar(t);
+    }
+
+    public Transaccion obtenerTransaccion(String transaccionId) {
+        return transacciones.buscarPorId(transaccionId)
+                .orElseThrow(() -> new ValidacionException("La transacción no existe."));
+    }
+
+    /** Envía DUTS de un estudiante a otro. */
+    public Transferencia transferir(Estudiante origen, Estudiante destino, BigDecimal monto, String descripcion) {
+        if (destino == null) {
+            throw new ValidacionException("Selecciona a quién le quieres enviar DUTS.");
+        }
+        if (origen.getId().equals(destino.getId())) {
+            throw new ValidacionException("No puedes enviarte DUTS a ti mismo.");
+        }
+        Transferencia transferencia = new Transferencia(origen.getNumeroCuenta(), destino.getNumeroCuenta(),
+                monto, descripcion);
+        registrar(transferencia);
+        return transferencia;
+    }
+
+    /** El estudiante registra un pago hecho con DUTS (cafetería, fotocopias...). */
+    public Retiro registrarPago(Estudiante estudiante, BigDecimal monto, String descripcion) {
+        Retiro pago = new Retiro(estudiante.getNumeroCuenta(), monto, descripcion);
+        registrar(pago);
+        return pago;
     }
 
     // ---------------- Reportable: promedios ----------------

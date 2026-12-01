@@ -33,6 +33,11 @@ public class Administrador extends Usuario {
                 "Gestionar DUTS", "Usuarios", "Mi perfil");
     }
 
+    @Override
+    public boolean puedeEditarDatosPersonales() {
+        return true;
+    }
+
     public String getCargo() {
         return cargo;
     }

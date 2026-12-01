@@ -52,6 +52,12 @@ public abstract class Usuario implements Identificable, Autenticable {
     /** Opciones del menú que puede ver este tipo de usuario. */
     public abstract List<String> getOpcionesMenu();
 
+    /**
+     * Indica si el usuario puede cambiar por sí mismo su nombre y datos académicos.
+     * Los estudiantes no (los gestiona la universidad); el administrador sí.
+     */
+    public abstract boolean puedeEditarDatosPersonales();
+
     // ---------- Autenticable ----------
 
     @Override
