@@ -5,10 +5,8 @@ import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.Periodo;
 import co.edu.uts.sandrypay.modelo.TipoTransaccion;
 import co.edu.uts.sandrypay.modelo.Transaccion;
-import co.edu.uts.sandrypay.persistencia.ExportadorCsv;
-import java.io.File;
-import javax.swing.JFileChooser;
-import javax.swing.filechooser.FileNameExtensionFilter;
+import co.edu.uts.sandrypay.persistencia.ExportadorExcel;
+import java.nio.file.Path;
 import co.edu.uts.sandrypay.servicio.AutenticacionService;
 import co.edu.uts.sandrypay.servicio.BilleteraService;
 import co.edu.uts.sandrypay.servicio.Sistema;
@@ -105,14 +103,14 @@ public class PanelBilletera extends PanelBase {
         JButton pagar = Tema.botonSecundario("Registrar pago");
         JButton editar = Tema.botonSecundario("Editar nota");
         JButton comprobante = Tema.botonSecundario("Ver comprobante");
-        JButton exportar = Tema.botonSecundario("Exportar CSV");
+        JButton exportar = Tema.botonSecundario("Exportar a Excel");
         JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         acciones.setOpaque(false);
         acciones.add(pagar);
         acciones.add(editar);
         acciones.add(comprobante);
         acciones.add(exportar);
-        exportar.addActionListener(e -> exportarCsv());
+        exportar.addActionListener(e -> exportarExcel());
         JPanel envoltura = new JPanel(new java.awt.GridBagLayout());
         envoltura.setOpaque(false);
         envoltura.add(acciones);
@@ -265,34 +263,27 @@ public class PanelBilletera extends PanelBase {
         }
     }
 
-    /** Guarda en un archivo CSV los movimientos que se ven en la tabla (respeta los filtros). */
-    private void exportarCsv() {
+    /** Guarda en un archivo de Excel los movimientos que se ven en la tabla (respeta los filtros). */
+    private void exportarExcel() {
         if (visibles.isEmpty()) {
             Tema.error(this, "No hay movimientos para exportar con los filtros actuales.");
             return;
         }
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Guardar historial de movimientos");
-        selector.setFileFilter(new FileNameExtensionFilter("Archivo CSV (Excel)", "csv"));
-        selector.setSelectedFile(new File("movimientos-" + estudiante.getNumeroCuenta() + ".csv"));
-        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+        Path destino = SelectorArchivoExcel.elegir(this, "movimientos-" + estudiante.getNumeroCuenta() + ".xlsx");
+        if (destino == null) {
             return;
         }
-        File archivo = selector.getSelectedFile();
-        if (!archivo.getName().toLowerCase(Locale.ROOT).endsWith(".csv")) {
-            archivo = new File(archivo.getParentFile(), archivo.getName() + ".csv");
-        }
         String numero = estudiante.getNumeroCuenta();
-        List<List<String>> filas = new ArrayList<>();
+        List<List<Object>> filas = new ArrayList<>();
         for (Transaccion t : visibles) {
             filas.add(List.of(Formato.fechaHora(t.getFecha()), t.getTipo().getEtiqueta(), t.getDescripcion(),
                     TextoMovimiento.detalle(t, numero, sistema.getAutenticacion()),
-                    Formato.numero(t.efectoSobre(numero)), t.getId()));   // coma decimal para Excel en español
+                    t.efectoSobre(numero), t.getId()));   // el monto va como número, no como texto
         }
-        File destino = archivo;
-        if (Tema.ejecutar(this, () -> ExportadorCsv.escribir(destino.toPath(),
+        String titulo = "Sandry Pay · Movimientos de " + estudiante.getNombreCompleto() + " (" + numero + ")";
+        if (Tema.ejecutar(this, () -> ExportadorExcel.escribir(destino, "Movimientos", titulo,
                 List.of("Fecha", "Tipo", "Descripción", "Detalle", "Monto (DUTS)", "Comprobante"), filas))) {
-            Tema.exito(this, "Se exportaron " + filas.size() + " movimientos a:\n" + destino.getAbsolutePath());
+            Tema.exito(this, "Se exportaron " + filas.size() + " movimientos a:\n" + destino.toAbsolutePath());
         }
     }
 

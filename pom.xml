@@ -6,7 +6,7 @@
 
     <groupId>co.edu.uts</groupId>
     <artifactId>sandry-pay</artifactId>
-    <version>0.5.0</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <name>Sandry Pay</name>
@@ -31,6 +31,12 @@
             <groupId>com.formdev</groupId>
             <artifactId>flatlaf</artifactId>
             <version>3.5.4</version>
+        </dependency>
+        <!-- Exportación a Excel (.xlsx) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.3.0</version>
         </dependency>
         <!-- Pruebas unitarias -->
         <dependency>

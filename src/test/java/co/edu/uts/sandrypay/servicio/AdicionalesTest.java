@@ -12,11 +12,15 @@ import co.edu.uts.sandrypay.modelo.CategoriaEvento;
 import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.EventoConDUTS;
 import co.edu.uts.sandrypay.modelo.MetaAhorro;
-import co.edu.uts.sandrypay.persistencia.ExportadorCsv;
+import co.edu.uts.sandrypay.persistencia.ExportadorExcel;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -25,7 +29,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Pruebas de la Fase 5: gráfica mensual, ranking, metas, usuarios y CSV. */
+/** Pruebas de las funcionalidades adicionales: gráfica mensual, ranking, metas, usuarios y Excel. */
 class AdicionalesTest {
 
     private Path carpeta;
@@ -110,13 +114,22 @@ class AdicionalesTest {
     }
 
     @Test
-    void exportarCsv() throws IOException {
-        Path archivo = carpeta.resolve("prueba.csv");
-        ExportadorCsv.escribir(archivo, List.of("Fecha", "Descripción"),
-                List.of(List.of("29/11/2026", "Pago; con punto y coma"), List.of("30/11/2026", "Almuerzo")));
-        List<String> lineas = Files.readAllLines(archivo, StandardCharsets.UTF_8);
-        assertEquals(3, lineas.size());
-        assertTrue(lineas.get(0).endsWith("Fecha;Descripción"));
-        assertEquals("29/11/2026;\"Pago; con punto y coma\"", lineas.get(1));
+    void exportarExcelPoneCadaDatoEnSuCelda() throws IOException {
+        Path archivo = carpeta.resolve("prueba.xlsx");
+        ExportadorExcel.escribir(archivo, "Movimientos", "Prueba", List.of("Fecha", "Descripción", "Monto"),
+                List.of(List.of("29/11/2026", "Pago; con punto y coma", d("-12.5")),
+                        List.of("30/11/2026", "Almuerzo", d("40"))));
+        try (XSSFWorkbook libro = new XSSFWorkbook(Files.newInputStream(archivo))) {
+            Sheet hoja = libro.getSheet("Movimientos");
+            assertEquals("Prueba", hoja.getRow(0).getCell(0).getStringCellValue());
+            Row encabezado = hoja.getRow(2);
+            assertEquals("Fecha", encabezado.getCell(0).getStringCellValue());
+            assertEquals("Monto", encabezado.getCell(2).getStringCellValue());
+            Row primera = hoja.getRow(3);
+            assertEquals("Pago; con punto y coma", primera.getCell(1).getStringCellValue());
+            assertEquals(CellType.NUMERIC, primera.getCell(2).getCellType());   // número, no texto
+            assertEquals(-12.5, primera.getCell(2).getNumericCellValue(), 0.001);
+            assertEquals(BorderStyle.THIN, primera.getCell(0).getCellStyle().getBorderBottom());   // cuadrícula
+        }
     }
 }

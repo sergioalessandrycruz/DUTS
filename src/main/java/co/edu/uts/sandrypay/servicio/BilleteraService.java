@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
@@ -105,15 +106,23 @@ public class BilleteraService implements ProveedorCuentas, Reportable {
 
     /** Movimientos de una cuenta, del más reciente al más antiguo. */
     public List<Transaccion> movimientosDe(String numeroCuenta) {
-        return transacciones.buscar(t -> t.involucra(numeroCuenta)).stream()
-                .sorted(Comparator.comparing(Transaccion::getFecha).reversed())
-                .toList();
+        return masRecientesPrimero(transacciones.buscar(t -> t.involucra(numeroCuenta)));
     }
 
     public List<Transaccion> todasLasTransacciones() {
-        return transacciones.listar().stream()
-                .sorted(Comparator.comparing(Transaccion::getFecha).reversed())
-                .toList();
+        return masRecientesPrimero(transacciones.listar());
+    }
+
+    /**
+     * Ordena del más reciente al más antiguo. MANTENIMIENTO (corrección de error): si dos
+     * movimientos tienen exactamente la misma fecha y hora, va primero el último que se registró
+     * (antes el orden de los empates podía variar).
+     */
+    private static List<Transaccion> masRecientesPrimero(List<Transaccion> lista) {
+        List<Transaccion> ordenada = new ArrayList<>(lista);   // viene en orden de registro
+        Collections.reverse(ordenada);                          // último registrado primero
+        ordenada.sort(Comparator.comparing(Transaccion::getFecha).reversed());   // sort estable
+        return List.copyOf(ordenada);
     }
 
     /** Elimina una transacción y deshace su efecto en las cuentas. */

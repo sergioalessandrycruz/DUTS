@@ -12,6 +12,7 @@ import co.edu.uts.sandrypay.modelo.Transferencia;
 import co.edu.uts.sandrypay.util.Validador;
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,30 @@ class BilleteraTest {
         assertEquals(0, d("55.00").compareTo(reiniciado.getBilletera().cuentaDe(ana).getSaldo()));
         reiniciado.getBilletera().eliminar(carga.getId());
         assertEquals(0, d("20.00").compareTo(new Sistema(carpeta).getBilletera().cuentaDe(ana).getSaldo()));
+    }
+
+    @Test
+    void conLaMismaFechaVaPrimeroElUltimoRegistrado() {
+        LocalDateTime misma = LocalDateTime.of(2026, 11, 20, 10, 0);
+        Deposito primero = new Deposito(ana.getNumeroCuenta(), d("1"), "Primero");
+        Deposito segundo = new Deposito(ana.getNumeroCuenta(), d("2"), "Segundo");
+        sistema.getBilletera().registrar(primero, misma);
+        sistema.getBilletera().registrar(segundo, misma);
+        for (Sistema s : new Sistema[]{sistema, new Sistema(carpeta)}) {   // también tras reiniciar
+            var movimientos = s.getBilletera().movimientosDe(ana.getNumeroCuenta());
+            int iSegundo = indice(movimientos, segundo.getId());
+            int iPrimero = indice(movimientos, primero.getId());
+            assertTrue(iSegundo < iPrimero);
+        }
+    }
+
+    private static int indice(java.util.List<co.edu.uts.sandrypay.modelo.Transaccion> lista, String id) {
+        for (int i = 0; i < lista.size(); i++) {
+            if (lista.get(i).getId().equals(id)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Test

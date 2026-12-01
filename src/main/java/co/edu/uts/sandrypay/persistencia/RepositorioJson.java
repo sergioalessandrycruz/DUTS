@@ -11,6 +11,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -50,13 +51,17 @@ public class RepositorioJson<T extends Identificable> implements Repositorio<T> 
         if (!Files.exists(archivo)) {
             return;
         }
-        try (Reader lector = Files.newBufferedReader(archivo, StandardCharsets.UTF_8)) {
-            List<T> lista = gson.fromJson(lector, tipoLista);
-            if (lista != null) {
-                for (T entidad : lista) {
-                    datos.put(entidad.getId(), entidad);
+        try {
+            conReintentos(() -> {
+                try (Reader lector = Files.newBufferedReader(archivo, StandardCharsets.UTF_8)) {
+                    List<T> lista = gson.fromJson(lector, tipoLista);
+                    if (lista != null) {
+                        for (T entidad : lista) {
+                            datos.put(entidad.getId(), entidad);
+                        }
+                    }
                 }
-            }
+            });
         } catch (IOException | JsonParseException e) {
             throw new SandryPayException("No se pudo leer el archivo " + archivo.getFileName(), e);
         }
@@ -70,12 +75,46 @@ public class RepositorioJson<T extends Identificable> implements Repositorio<T> 
                 Files.createDirectories(carpeta);
             }
             Path temporal = archivo.resolveSibling(archivo.getFileName() + ".tmp");
-            try (Writer escritor = Files.newBufferedWriter(temporal, StandardCharsets.UTF_8)) {
-                gson.toJson(new ArrayList<>(datos.values()), tipoLista, escritor);
-            }
-            Files.move(temporal, archivo, StandardCopyOption.REPLACE_EXISTING);
+            List<T> copia = new ArrayList<>(datos.values());
+            conReintentos(() -> {
+                try (Writer escritor = Files.newBufferedWriter(temporal, StandardCharsets.UTF_8)) {
+                    gson.toJson(copia, tipoLista, escritor);
+                }
+                Files.move(temporal, archivo, StandardCopyOption.REPLACE_EXISTING);
+            });
         } catch (IOException e) {
             throw new SandryPayException("No se pudo guardar el archivo " + archivo.getFileName(), e);
+        }
+    }
+
+    /** Operación con archivos que puede lanzar IOException. */
+    @FunctionalInterface
+    private interface OperacionArchivo {
+        void ejecutar() throws IOException;
+    }
+
+    /**
+     * MANTENIMIENTO (corrección de error): en Windows, el antivirus o el indexador a veces
+     * bloquean un archivo durante unos milisegundos y la operación falla con
+     * "el archivo está siendo utilizado por otro proceso". Se reintenta varias veces antes de fallar.
+     */
+    private static void conReintentos(OperacionArchivo operacion) throws IOException {
+        int intentosMaximos = 8;
+        for (int intento = 1; ; intento++) {
+            try {
+                operacion.ejecutar();
+                return;
+            } catch (FileSystemException e) {
+                if (intento >= intentosMaximos) {
+                    throw e;
+                }
+                try {
+                    Thread.sleep(40L * intento);
+                } catch (InterruptedException interrumpido) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 

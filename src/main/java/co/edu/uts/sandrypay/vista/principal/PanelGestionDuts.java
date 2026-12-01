@@ -7,6 +7,8 @@ import co.edu.uts.sandrypay.modelo.Retiro;
 import co.edu.uts.sandrypay.modelo.TipoTransaccion;
 import co.edu.uts.sandrypay.modelo.Transaccion;
 import co.edu.uts.sandrypay.modelo.Transferencia;
+import co.edu.uts.sandrypay.persistencia.ExportadorExcel;
+import java.nio.file.Path;
 import co.edu.uts.sandrypay.servicio.AutenticacionService;
 import co.edu.uts.sandrypay.servicio.BilleteraService;
 import co.edu.uts.sandrypay.servicio.Sistema;
@@ -106,11 +108,15 @@ public class PanelGestionDuts extends PanelBase {
         JButton nuevo = Tema.botonPrimario("+ Nuevo");
         JButton editar = Tema.botonSecundario("Editar");
         JButton eliminar = Tema.botonPeligro("Eliminar");
+        JButton exportar = Tema.botonSecundario("Excel");
+        exportar.setToolTipText("Exportar los movimientos filtrados a Excel");
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         botones.setOpaque(false);
         botones.add(nuevo);
         botones.add(editar);
         botones.add(eliminar);
+        botones.add(exportar);
+        exportar.addActionListener(e -> exportarExcel());
 
         JPanel barra = new JPanel(new BorderLayout());
         barra.setOpaque(false);
@@ -276,6 +282,32 @@ public class PanelGestionDuts extends PanelBase {
                 sistema.getBilletera().eliminar(t.getId());
                 refrescar();
             });
+        }
+    }
+
+    /** Exporta a Excel los movimientos que se ven en la tabla. */
+    private void exportarExcel() {
+        if (visibles.isEmpty()) {
+            Tema.error(this, "No hay movimientos para exportar con los filtros actuales.");
+            return;
+        }
+        Path destino = SelectorArchivoExcel.elegir(this, "movimientos-duts.xlsx");
+        if (destino == null) {
+            return;
+        }
+        AutenticacionService auth = sistema.getAutenticacion();
+        List<List<Object>> filas = new ArrayList<>();
+        for (Transaccion t : visibles) {
+            BigDecimal monto = t instanceof Retiro ? t.getMonto().negate() : t.getMonto();
+            filas.add(List.of(Formato.fechaHora(t.getFecha()), TextoMovimiento.cuentas(t),
+                    TextoMovimiento.participantes(t, auth), t.getTipo().getEtiqueta(), t.getDescripcion(),
+                    monto, t.getId()));
+        }
+        if (Tema.ejecutar(this, () -> ExportadorExcel.escribir(destino, "Movimientos DUTS",
+                "Sandry Pay · Movimientos de DUTS (" + Formato.fechaLarga(LocalDate.now()) + ")",
+                List.of("Fecha", "Cuenta(s)", "Estudiante(s)", "Tipo", "Descripción", "Monto (DUTS)", "Comprobante"),
+                filas))) {
+            Tema.exito(this, "Se exportaron " + filas.size() + " movimientos a:\n" + destino.toAbsolutePath());
         }
     }
 
