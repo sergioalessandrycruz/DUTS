@@ -25,7 +25,7 @@ public abstract class Usuario implements Identificable, Autenticable {
     private String telefono;
     private String hashContrasena;
     private String sal;
-    private final LocalDateTime fechaRegistro;
+    private LocalDateTime fechaRegistro;
     private boolean activo;
 
     protected Usuario(String nombres, String apellidos, String documento,
@@ -130,6 +130,11 @@ public abstract class Usuario implements Identificable, Autenticable {
 
     public LocalDateTime getFechaRegistro() {
         return fechaRegistro;
+    }
+
+    /** Permite registrar la fecha real de ingreso (datos importados o de ejemplo). */
+    public void setFechaRegistro(LocalDateTime fechaRegistro) {
+        this.fechaRegistro = fechaRegistro == null ? LocalDateTime.now() : fechaRegistro;
     }
 
     public boolean isActivo() {

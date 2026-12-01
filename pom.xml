@@ -6,7 +6,7 @@
 
     <groupId>co.edu.uts</groupId>
     <artifactId>sandry-pay</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <packaging>jar</packaging>
 
     <name>Sandry Pay</name>
@@ -20,6 +20,18 @@
     </properties>
 
     <dependencies>
+        <!-- Persistencia: lectura/escritura de archivos JSON -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.11.0</version>
+        </dependency>
+        <!-- Apariencia moderna para Swing -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.5.4</version>
+        </dependency>
         <!-- Pruebas unitarias -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
