@@ -1,6 +1,7 @@
 package co.edu.uts.sandrypay.vista;
 
 import co.edu.uts.sandrypay.excepciones.SandryPayException;
+import co.edu.uts.sandrypay.modelo.CategoriaEvento;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.FlatLightLaf;
 import java.awt.Color;
@@ -67,6 +68,18 @@ public final class Tema {
         UIManager.put("ScrollBar.width", 10);
         UIManager.put("ScrollPane.border", null);
         UIManager.put("OptionPane.buttonAreaBorder", null);
+    }
+
+    /** Color fuerte y suave de cada categoría de evento: {texto, fondo}. */
+    public static Color[] colorCategoria(CategoriaEvento categoria) {
+        return switch (categoria) {
+            case ACADEMICO -> new Color[]{AZUL, AZUL_SUAVE};
+            case CULTURAL -> new Color[]{MORADO, MORADO_SUAVE};
+            case DEPORTIVO -> new Color[]{new Color(0xB06A1F), new Color(0xF8ECDD)};
+            case TECNOLOGIA -> new Color[]{VERDE, VERDE_CLARO};
+            case VOLUNTARIADO -> new Color[]{new Color(0x6A7F12), LIMA_SUAVE};
+            case BIENESTAR -> new Color[]{new Color(0xA9496F), new Color(0xF6E4EC)};
+        };
     }
 
     public static Font fuente(int estilo, float tamano) {

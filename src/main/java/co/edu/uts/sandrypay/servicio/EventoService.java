@@ -2,19 +2,25 @@ package co.edu.uts.sandrypay.servicio;
 
 import co.edu.uts.sandrypay.excepciones.ValidacionException;
 import co.edu.uts.sandrypay.interfaces.Repositorio;
+import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.Evento;
+import co.edu.uts.sandrypay.modelo.EventoConDUTS;
+import co.edu.uts.sandrypay.modelo.RecompensaEvento;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * Gestión de eventos UTS: CRUD e inscripciones.
+ * Gestión de eventos UTS: consultas, inscripciones, CRUD y entrega de recompensas en DUTS.
  */
 public class EventoService {
 
     private final Repositorio<Evento> eventos;
+    private final BilleteraService billetera;
 
-    public EventoService(Repositorio<Evento> eventos) {
+    public EventoService(Repositorio<Evento> eventos, BilleteraService billetera) {
         this.eventos = eventos;
+        this.billetera = billetera;
     }
 
     // ---------------- Consultas ----------------
@@ -31,7 +37,7 @@ public class EventoService {
         return listar().stream().filter(e -> e.isActivo() && !e.yaPaso()).toList();
     }
 
-    /** "¿Dónde puedo obtener DUTS?": eventos activos que dan recompensa. */
+    /** "¿Dónde puedo obtener DUTS?": eventos próximos que dan recompensa. */
     public List<Evento> conDUTS() {
         return proximos().stream().filter(Evento::otorgaDUTS).toList();
     }
@@ -59,8 +65,28 @@ public class EventoService {
 
     public void darDeBaja(String eventoId, String usuarioId) {
         Evento evento = obtener(eventoId);
-        evento.darDeBaja(usuarioId);
+        evento.darDeBaja(usuarioId);   // POLIMORFISMO: EventoConDUTS añade su propia regla
         eventos.actualizar(evento);
+    }
+
+    // ---------------- Recompensas ----------------
+
+    /** El administrador confirma la participación y el estudiante recibe los DUTS del evento. */
+    public RecompensaEvento otorgarRecompensa(String eventoId, Estudiante estudiante) {
+        return otorgarRecompensa(eventoId, estudiante, LocalDateTime.now());
+    }
+
+    RecompensaEvento otorgarRecompensa(String eventoId, Estudiante estudiante, LocalDateTime fecha) {
+        Evento evento = obtener(eventoId);
+        if (!(evento instanceof EventoConDUTS conDuts)) {
+            throw new ValidacionException("El evento \"" + evento.getNombre() + "\" no da DUTS.");
+        }
+        conDuts.marcarRecompensado(estudiante.getId());   // valida inscripción y que no se repita
+        RecompensaEvento recompensa = new RecompensaEvento(estudiante.getNumeroCuenta(),
+                conDuts.getRecompensa(), evento.getId(), evento.getNombre());
+        billetera.registrar(recompensa, fecha);
+        eventos.actualizar(evento);
+        return recompensa;
     }
 
     // ---------------- CRUD (administrador) ----------------

@@ -78,6 +78,10 @@ public class VentanaPrincipal extends JFrame {
             case "Mi billetera" -> new PanelBilletera(sistema, (Estudiante) usuario);
             case "Enviar DUTS" -> new PanelEnviarDuts(sistema, (Estudiante) usuario);
             case "Gestionar DUTS" -> new PanelGestionDuts(sistema);
+            case "Eventos UTS" -> new PanelEventos(sistema, usuario, false);
+            case "Gana DUTS" -> new PanelEventos(sistema, usuario, true);
+            case "Mis eventos" -> new PanelMisEventos(sistema, (Estudiante) usuario);
+            case "Gestionar eventos" -> new PanelGestionEventos(sistema);
             case "Mi perfil" -> new PanelPerfil(sistema, usuario, this::actualizarDatosMenu);
             default -> new PanelProximamente(opcion);
         };

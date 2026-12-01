@@ -7,7 +7,6 @@ import co.edu.uts.sandrypay.modelo.Estudiante;
 import co.edu.uts.sandrypay.modelo.Evento;
 import co.edu.uts.sandrypay.modelo.EventoConDUTS;
 import co.edu.uts.sandrypay.modelo.EventoGeneral;
-import co.edu.uts.sandrypay.modelo.RecompensaEvento;
 import co.edu.uts.sandrypay.modelo.Retiro;
 import co.edu.uts.sandrypay.modelo.Transferencia;
 import java.math.BigDecimal;
@@ -82,13 +81,26 @@ public final class DatosIniciales {
                 billetera.registrar(new Transferencia(cm, cl, monto(10), "Préstamo devuelto"), base.plusDays(10));
             }
         }
-        billetera.registrar(new RecompensaEvento(cl, monto(25), "EVT-DEMO", "Hackathon UTS 2026-1"),
-                hoy.minusMonths(5));
-        billetera.registrar(new RecompensaEvento(cm, monto(15), "EVT-DEMO", "Jornada de voluntariado"),
-                hoy.minusMonths(2));
-
-        // ---------- Eventos ----------
+        // ---------- Eventos pasados que ya entregaron DUTS ----------
         LocalDate dia = LocalDate.now();
+        EventoConDUTS hackathonPasado = new EventoConDUTS("Hackathon UTS 2026-1",
+                "Primera hackathon del año: soluciones para la movilidad en Bucaramanga.",
+                "Edificio B - Laboratorio 301", CategoriaEvento.TECNOLOGIA,
+                dia.minusMonths(5).atTime(8, 0), 50, monto(25), "Entregar un prototipo funcional");
+        EventoConDUTS jornadaPasada = new EventoConDUTS("Jornada de voluntariado: limpieza del río",
+                "Limpieza de la ribera del río de Oro con la Alcaldía.", "Punto de encuentro: portería principal",
+                CategoriaEvento.VOLUNTARIADO, dia.minusMonths(2).atTime(7, 0), 30, monto(15),
+                "Asistir a toda la jornada");
+        eventos.crear(hackathonPasado);
+        eventos.crear(jornadaPasada);
+        hackathonPasado.inscribir(laura.getId());      // se inscribieron cuando el evento estaba abierto
+        jornadaPasada.inscribir(maria.getId());
+        eventos.actualizar(hackathonPasado);
+        eventos.actualizar(jornadaPasada);
+        eventos.otorgarRecompensa(hackathonPasado.getId(), laura, hackathonPasado.getFechaHora().plusHours(26));
+        eventos.otorgarRecompensa(jornadaPasada.getId(), maria, jornadaPasada.getFechaHora().plusHours(6));
+
+        // ---------- Eventos próximos ----------
         EventoConDUTS hackathon = new EventoConDUTS("Hackathon UTS 2026-2",
                 "24 horas para crear soluciones tecnológicas para Bucaramanga.",
                 "Edificio B - Laboratorio 301", CategoriaEvento.TECNOLOGIA,
@@ -125,6 +137,8 @@ public final class DatosIniciales {
         eventos.inscribir(feria.getId(), laura.getId());
         eventos.inscribir(voluntariado.getId(), maria.getId());
         eventos.inscribir(hackathon.getId(), andres.getId());
+        charla.inscribir(laura.getId());   // evento ya pasado al que asistió
+        eventos.actualizar(charla);
     }
 
     private static BigDecimal monto(double valor) {

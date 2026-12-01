@@ -40,7 +40,7 @@ public class Sistema {
 
         billetera = new BilleteraService(cuentas, transacciones);
         autenticacion = new AutenticacionService(usuarios, billetera);
-        eventoService = new EventoService(eventos);
+        eventoService = new EventoService(eventos, billetera);
     }
 
     public boolean sinDatos() {
