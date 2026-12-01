@@ -1,0 +1,16 @@
+# Compilación
+target/
+out/
+
+# IDEs
+nbproject/private/
+.idea/
+*.iml
+.vscode/
+
+# Datos locales generados al ejecutar
+datos/
+
+# Sistema
+.DS_Store
+Thumbs.db
